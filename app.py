@@ -1,6 +1,6 @@
 """Lista MP3 Web: single-origin UI, bounded background jobs, temporary files."""
 from __future__ import annotations
-import base64, copy, hmac, json, os, re, shutil, subprocess, sys, tempfile
+import base64, copy, hmac, json, os, re, secrets, shutil, subprocess, sys, tempfile
 import threading, time, uuid, zipfile
 import logging
 from urllib.request import Request as URLRequest, urlopen
@@ -34,6 +34,10 @@ LAST_ACTIVITY=time.monotonic()
 STOP_REQUESTED=False
 NEXT_SHUTDOWN_ATTEMPT=0.0
 LOG=logging.getLogger('uvicorn.error')
+SESSION_COOKIE='mp3_session'
+LAUNCH_TTL=180
+SESSION_TTL=8*3600
+USED_GRANTS={}
 
 def codespace_name():
     name=os.getenv('CODESPACE_NAME','')
@@ -44,6 +48,43 @@ def codespace_url():
     domain=os.getenv('GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN','app.github.dev')
     # Our public launcher accepts only the standard GitHub Codespaces domain.
     return f'https://{name}-8000.app.github.dev/' if name and domain=='app.github.dev' else ''
+
+def launch_secret():
+    # The existing scoped Codespaces secret never leaves the server.
+    return os.getenv('CODESPACE_SHUTDOWN_TOKEN','').strip() if codespace_name() else ''
+
+def signed_proof(purpose, expiration, nonce):
+    secret=launch_secret()
+    if not secret:return ''
+    message=f'mp3-{purpose}-v1\n{codespace_name()}\n{expiration}\n{nonce}'
+    return hmac.digest(secret.encode(),message.encode(),'sha256').hex()
+
+def validate_proof(value, purpose, max_ttl):
+    if not launch_secret() or not isinstance(value,str):return None
+    match=re.fullmatch(r'v1\.([0-9]{10})\.([a-f0-9]{32})\.([a-f0-9]{64})',value)
+    if not match:return None
+    expiration,nonce,signature=match.groups()
+    now=int(time.time())
+    if not now<int(expiration)<=now+max_ttl:return None
+    if not hmac.compare_digest(signature,signed_proof(purpose,expiration,nonce)):return None
+    return int(expiration),nonce
+
+def consume_launch(value):
+    grant=validate_proof(value,'launch',LAUNCH_TTL)
+    if not grant:return False
+    expiration,nonce=grant
+    with LOCK:
+        now=int(time.time())
+        for old,expiry in list(USED_GRANTS.items()):
+            if expiry<=now:USED_GRANTS.pop(old,None)
+        if nonce in USED_GRANTS or len(USED_GRANTS)>=4096:return False
+        USED_GRANTS[nonce]=expiration
+    return True
+
+def issue_session():
+    expiration=str(int(time.time())+SESSION_TTL)
+    nonce=secrets.token_hex(16)
+    return f'v1.{expiration}.{nonce}.{signed_proof("session",expiration,nonce)}'
 
 def idle_minutes():
     try:return max(5,int(os.getenv('CODESPACE_IDLE_MINUTES','10')))
@@ -100,6 +141,9 @@ async def lifespan(app):
         _TEMP.cleanup()
 
 app=FastAPI(title='MP3Conversor', docs_url=None, redoc_url=None, openapi_url=None,lifespan=lifespan)
+
+class LaunchInput(BaseModel):
+    grant:str=Field(min_length=1,max_length=160)
 
 class ScanInput(BaseModel):
     urls:list[str]=Field(min_length=1)
@@ -350,24 +394,54 @@ def get_job(key):
         JOBS[key]['updated']=time.time()
         return JOBS[key]
 
-@app.middleware('http')
-async def auth(request:Request,call_next):
-    if request.url.path=='/healthz':return await call_next(request)
-    password=os.getenv('APP_PASSWORD','')
-    if not password:
-        if os.getenv('LOCAL_DEV')!='1':return JSONResponse({'detail':'Configure APP_PASSWORD no ambiente do servidor.'},503)
-    else:
-        expected='Basic '+base64.b64encode(('lista:'+password).encode()).decode()
-        if not hmac.compare_digest(request.headers.get('authorization','').encode(),expected.encode()):
-            return JSONResponse({'detail':'Acesso restrito.'},401,headers={'WWW-Authenticate':'Basic realm="Lista MP3"'})
-    if request.method not in ('GET','HEAD','OPTIONS') and request.headers.get('sec-fetch-site')=='cross-site':
-        return JSONResponse({'detail':'Origem não autorizada.'},403)
-    touch_activity()
-    response=await call_next(request)
+def protected_headers(response):
     response.headers['Cache-Control']='no-store'
     response.headers['X-Content-Type-Options']='nosniff'
     response.headers['X-Frame-Options']='DENY'
     response.headers['Referrer-Policy']='no-referrer'
+    return response
+
+@app.middleware('http')
+async def auth(request:Request,call_next):
+    path=request.url.path
+    if path=='/healthz':return await call_next(request)
+    if request.method not in ('GET','HEAD','OPTIONS') and request.headers.get('sec-fetch-site')=='cross-site':
+        return protected_headers(JSONResponse({'detail':'Origem não autorizada.'},403))
+    if path=='/api/session' and request.method=='POST':
+        return protected_headers(await call_next(request))
+    password=os.getenv('APP_PASSWORD','')
+    if validate_proof(request.cookies.get(SESSION_COOKIE,''),'session',SESSION_TTL):
+        authorized=True
+    elif password:
+        expected='Basic '+base64.b64encode(('lista:'+password).encode()).decode()
+        authorized=hmac.compare_digest(request.headers.get('authorization','').encode(),expected.encode())
+    else:
+        authorized=os.getenv('LOCAL_DEV')=='1'
+    if not authorized:
+        # In Codespaces a short-lived signed launch grant from the controller
+        # replaces the browser Basic prompt; other URLs remain protected.
+        if launch_secret():
+            if path=='/' and request.method=='GET':
+                return protected_headers(FileResponse(ROOT/'static'/'signin.html'))
+            return protected_headers(JSONResponse({'detail':'Abra o conversor pelo painel.'},401))
+        if not password:
+            return protected_headers(JSONResponse({'detail':'Configure APP_PASSWORD no ambiente do servidor.'},503))
+        return protected_headers(JSONResponse({'detail':'Acesso restrito.'},401,headers={'WWW-Authenticate':'Basic realm="Lista MP3"'}))
+    touch_activity()
+    return protected_headers(await call_next(request))
+
+@app.post('/api/session')
+def launch_session(body:LaunchInput,request:Request):
+    if not launch_secret():raise HTTPException(404,'Acesso pelo painel indisponível.')
+    origin=request.headers.get('origin')
+    if origin and origin.rstrip('/')!=codespace_url().rstrip('/'):
+        raise HTTPException(403,'Origem não autorizada.')
+    if not consume_launch(body.grant):
+        raise HTTPException(401,'Autorização expirada ou inválida. Reabra o conversor pelo painel.')
+    touch_activity()
+    response=JSONResponse({'ok':True})
+    response.set_cookie(SESSION_COOKIE,issue_session(),max_age=SESSION_TTL,
+                        secure=True,httponly=True,samesite='strict',path='/')
     return response
 
 @app.get('/healthz')

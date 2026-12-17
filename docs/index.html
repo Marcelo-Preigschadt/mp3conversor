@@ -48,6 +48,18 @@ function save(t,remember){try{sessionStorage.setItem(KEY,t);if(remember)localSto
 function clear(){try{sessionStorage.removeItem(KEY);localStorage.removeItem(KEY)}catch{};token='';configured=false;space=null;}
 function show(message,kind=''){el('status').className='status '+kind;el('stateText').textContent=message}
 function url(){return space&&validName(space.name)?'https://'+space.name+'-8000.app.github.dev/':''}
+async function openConverter(){
+ if(!token||!url()||!validName(space.name))throw new Error('Autorize o painel novamente.');
+ const expiration=Math.floor(Date.now()/1000)+180;
+ const bytes=crypto.getRandomValues(new Uint8Array(16));
+ const hex=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');
+ const nonce=hex(bytes),enc=new TextEncoder();
+ const key=await crypto.subtle.importKey('raw',enc.encode(token),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ const msg='mp3-launch-v1\n'+space.name+'\n'+expiration+'\n'+nonce;
+ const signature=hex(new Uint8Array(await crypto.subtle.sign('HMAC',key,enc.encode(msg))));
+ // The fragment contains only a short-lived, one-use signed proof, never the PAT.
+ location.assign(url()+'#launch=v1.'+expiration+'.'+nonce+'.'+signature);
+}
 function render(){
  const b=el('mainButton');b.disabled=busy;el('connect').disabled=busy;el('stopButton').disabled=busy;
  el('runningActions').hidden=!configured||space?.state!=='Available';
@@ -77,7 +89,7 @@ async function change(action){
  for(let i=0;i<75;i++){const s=await api(path);space=s;render();if(s.state===target){describe();return true}await new Promise(r=>setTimeout(r,3000))}
  show('Operação iniciada. Verifique o servidor novamente.');return false;
 }
-el('mainButton').onclick=()=>{if(!configured){el('auth').hidden=false;el('token').focus();return}task(async()=>{if(space.state==='Shutdown'){if(await change('start'))location.assign(url());return}if(space.state==='Available'){location.assign(url());return}await load();if(space.state==='Available')location.assign(url())})};
+el('mainButton').onclick=()=>{if(!configured){el('auth').hidden=false;el('token').focus();return}task(async()=>{if(space.state==='Shutdown'){if(await change('start'))await openConverter();return}if(space.state==='Available'){await openConverter();return}await load();if(space.state==='Available')await openConverter()})};
 el('connect').onclick=()=>task(async()=>{const value=el('token').value.trim();if(!validToken(value))throw new Error('Informe um token fine-grained válido, começando com github_pat_.');token=value;await load();save(token,el('remember').checked);el('token').value='';el('auth').hidden=true;});
 el('stopButton').onclick=()=>{if(space?.state!=='Available'||!confirm('Desligar o servidor? Aguarde seus downloads terminarem.'))return;task(()=>change('stop'))};
 el('forget').onclick=()=>{if(busy)return;clear();el('auth').hidden=true;show('Servidor sem autorização');render()};

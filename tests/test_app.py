@@ -41,6 +41,40 @@ class MP3ConversorTests(unittest.TestCase):
         self.assertTrue(self.client.get('/api/config', auth=self.auth).json()['unlimited_tracks'])
         self.assertEqual(self.client.post('/api/scans', auth=self.auth, json={'urls':['https://evil.example/']}).status_code, 400)
 
+    def test_signed_launcher_session(self):
+        settings={'CODESPACES':'true','CODESPACE_NAME':'test-space',
+                  'CODESPACE_SHUTDOWN_TOKEN':'test-only-signed-launch-secret'}
+        origin='https://test-space-8000.app.github.dev'
+        client=TestClient(app.app,base_url=origin)
+        with patch.dict(os.environ,settings),patch.object(app,'USED_GRANTS',{}):
+            first=client.get('/')
+            self.assertEqual(first.status_code,200)
+            self.assertNotIn('www-authenticate',first.headers)
+            self.assertIn('Validando a autorização',first.text)
+            self.assertEqual(client.get('/api/config').status_code,401)
+            expiration=str(int(time.time())+170)
+            nonce='a'*32
+            signature=app.signed_proof('launch',expiration,nonce)
+            grant=f'v1.{expiration}.{nonce}.{signature}'
+            self.assertEqual(client.post('/api/session',json={'grant':grant[:-1]+('0' if grant[-1]!='0' else '1')}).status_code,401)
+            self.assertEqual(client.post('/api/session',json={'grant':grant},headers={'origin':'https://evil.example'}).status_code,403)
+            response=client.post('/api/session',json={'grant':grant},headers={'origin':origin})
+            self.assertEqual(response.status_code,200,response.text)
+            self.assertIn('HttpOnly',response.headers['set-cookie'])
+            self.assertIn('Secure',response.headers['set-cookie'])
+            self.assertIn('SameSite=strict',response.headers['set-cookie'])
+            self.assertNotIn(settings['CODESPACE_SHUTDOWN_TOKEN'],response.headers['set-cookie'])
+            self.assertEqual(client.get('/api/config').status_code,200)
+            self.assertIn('MP3Conversor',client.get('/').text)
+            self.assertEqual(client.post('/api/session',json={'grant':grant}).status_code,401)
+            expired=str(int(time.time())-5);old_nonce='b'*32
+            old=f'v1.{expired}.{old_nonce}.{app.signed_proof("launch",expired,old_nonce)}'
+            self.assertEqual(client.post('/api/session',json={'grant':old}).status_code,401)
+            self.assertEqual(client.post('/api/scans',headers={'sec-fetch-site':'cross-site'},json={'urls':['https://www.youtube.com/watch?v=Lo2qQmj0_h4']}).status_code,403)
+            client.cookies.clear()
+            self.assertEqual(client.get('/api/config').status_code,401)
+        client.close()
+
     def test_url_and_names(self):
         self.assertEqual(app.normalize('https://www.youtube.com/playlist?list=RDLo2qQmj0_h4'), 'https://www.youtube.com/watch?v=Lo2qQmj0_h4&list=RDLo2qQmj0_h4&start_radio=1')
         self.assertEqual(app.music('AC/DC - Thunderstruck (Official Video) [HD]'), ('AC/DC','Thunderstruck'))

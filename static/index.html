@@ -45,6 +45,8 @@ header{border-bottom:1px solid var(--line);padding:20px 0}header .wrap{display:f
 <p class="footer" id="foot">Os arquivos ficam temporariamente no servidor. Use conteúdos que você possui ou tem autorização para baixar.</p>
 </main>
 <script>
+if(location.hash.startsWith('#launch='))history.replaceState(null,'',location.pathname+location.search);
+
 "use strict";
 const el=id=>document.getElementById(id), PAGE=100;
 let tracks=[],filtered=[],selected=new Set(),scanId=null,scanActive=false,downloadActive=false,page=0,runningScan=null,runningDownload=null,shownFiles=new Set();

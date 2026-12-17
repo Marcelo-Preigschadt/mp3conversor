@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>MP3Conversor</title>
+<style>
+:root{font-family:Inter,system-ui,sans-serif;color:#eef2f5;background:#0c1014;color-scheme:dark}body{min-height:100dvh;margin:0;display:grid;place-items:center}.card{width:min(400px,calc(100% - 70px));border:1px solid #303b43;border-radius:20px;background:#171d22;padding:28px;text-align:center}h1{margin:12px 0;font-size:25px;letter-spacing:-.8px}p{line-height:1.6;color:#b1bdc5}.icon{width:54px;height:54px;display:grid;place-items:center;margin:auto;color:#6ee7a6;background:#233d2d;border-radius:13px;font-size:29px}a{background:#6ee7a6;color:#10291b;display:block;padding:13px;text-decoration:none;border-radius:10px;font-weight:bold;margin-top:16px}a[hidden]{display:none}
+</style></head><body>
+<main class="card"><div class="icon" aria-hidden="true">♫</div><h1>MP3Conversor</h1><p id="status" role="status">Validando a autorização do painel…</p><a id="return" hidden href="https://marcelo-preigschadt.github.io/mp3conversor/">Voltar ao painel</a></main>
+<script>
+'use strict';
+(async()=>{
+ const status=document.getElementById('status'),back=document.getElementById('return');
+ const grant=new URLSearchParams(location.hash.slice(1)).get('launch');
+ history.replaceState(null,'',location.pathname+location.search);
+ if(!grant){status.textContent='Abra o conversor pelo painel para entrar automaticamente.';back.hidden=false;return}
+ try{
+  const res=await fetch('/api/session',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({grant})});
+  if(!res.ok)throw new Error('Autorização inválida');
+  location.replace('/');
+ }catch{status.textContent='A autorização expirou ou não corresponde ao servidor. Volte ao painel e abra novamente.';back.hidden=false;}
+})();
+</script></body></html>

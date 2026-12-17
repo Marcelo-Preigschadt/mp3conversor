@@ -10,7 +10,7 @@ Aplicativo web independente da versão desktop Lista MP3 e do Render. FastAPI se
 - Conversão MP3 em 128, 192, 256 ou 320 kbps; nome `Artista - Música.mp3`, metadados de título/artista e limpeza de sufixos promocionais.
 - Download individual assim que o arquivo fica pronto; ZIP (ZIP64) no final.
 - Cancelamento, fila, indicação de progresso por faixa, tratamento de falhas individuais.
-- Login HTTP Basic (usuário `lista`) e limpeza de temporários após 24 h sem acesso, configuráveis.
+- Abertura autenticada pelo painel do Codespaces, utilizando uma autorização assinada de uso único e sessão HttpOnly; login HTTP Basic (usuário `lista`) permanece disponível na VPS. Limpeza de temporários após 24 h sem acesso, configuráveis.
 
 O aplicativo não contorna restrições de acesso do YouTube. A extração depende da disponibilidade da origem e do IP da hospedagem; a qualidade final depende do áudio disponível. Utilize vídeos próprios, de domínio público ou com autorização de download.
 
@@ -32,7 +32,7 @@ O GitHub ainda aplica seus limites de sessão, horas e armazenamento; uma sessã
 1. Abra o repositório no GitHub e escolha **Code → Codespaces → Create codespace on main**.
 2. O devcontainer instala Python, Node.js, FFmpeg e dependências e inicia a aplicação automaticamente, validando /healthz.
 3. Na aba **PORTS**, abra a porta **8000** (mantenha-a privada).
-4. No terminal, execute `cat .runtime/password` para ver a senha gerada localmente. O usuário é `lista`.
+4. Com o segredo `CODESPACE_SHUTDOWN_TOKEN` configurado, abra pelo painel para autenticação automática. Sem ele, o acesso alternativo usa o usuário `lista` e a senha gerada localmente em `.runtime/password`.
 5. Se o serviço não iniciar, execute `bash scripts/codespaces.sh`; consulte `cat .runtime/server.log`.
 
 Codespaces é ambiente de teste, não hospedagem 24/7. A aplicação não executa via GitHub Pages e o repositório não oferece uma VPS por si só. Encerre o Codespace quando não estiver usando para preservar sua cota.
