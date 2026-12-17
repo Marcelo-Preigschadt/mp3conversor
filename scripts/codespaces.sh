@@ -13,8 +13,15 @@ if healthy; then
   exit 0
 fi
 if ! command -v ffmpeg >/dev/null; then
-  sudo apt-get update
-  sudo apt-get install -y ffmpeg
+  # A imagem Bookworm do Codespaces pode incluir um repositório Yarn
+  # independente com chave expirada. Instale apenas de Debian, sem
+  # alterar as fontes globais nem desativar a verificação de assinatura.
+  apt_options=()
+  if [[ -f /etc/apt/sources.list.d/debian.sources ]]; then
+    apt_options=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/debian.sources -o Dir::Etc::sourceparts=-)
+  fi
+  sudo apt-get "${apt_options[@]}" update
+  sudo apt-get "${apt_options[@]}" install -y ffmpeg
 fi
 if ! command -v node >/dev/null && ! command -v deno >/dev/null; then
   echo "Runtime JavaScript ausente. Reconstrua o devcontainer." >&2
