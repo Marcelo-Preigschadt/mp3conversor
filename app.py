@@ -2,6 +2,9 @@
 from __future__ import annotations
 import base64, copy, hmac, json, os, re, shutil, subprocess, sys, tempfile
 import threading, time, uuid, zipfile
+import logging
+from urllib.request import Request as URLRequest, urlopen
+from urllib.error import HTTPError, URLError
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -27,10 +30,60 @@ LOCK=threading.RLock()
 JOBS={}
 POOL=ThreadPoolExecutor(max_workers=1,thread_name_prefix='mp3')
 STOP_CLEANER=threading.Event()
+LAST_ACTIVITY=time.monotonic()
+STOP_REQUESTED=False
+NEXT_SHUTDOWN_ATTEMPT=0.0
+LOG=logging.getLogger('uvicorn.error')
+
+def codespace_name():
+    name=os.getenv('CODESPACE_NAME','')
+    return name if os.getenv('CODESPACES')=='true' and re.fullmatch(r'[a-zA-Z0-9-]{1,100}',name) else ''
+
+def codespace_url():
+    name=codespace_name()
+    domain=os.getenv('GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN','app.github.dev')
+    # Our public launcher accepts only the standard GitHub Codespaces domain.
+    return f'https://{name}-8000.app.github.dev/' if name and domain=='app.github.dev' else ''
+
+def idle_minutes():
+    try:return max(5,int(os.getenv('CODESPACE_IDLE_MINUTES','10')))
+    except ValueError:return 10
+
+def touch_activity():
+    global LAST_ACTIVITY
+    with LOCK:LAST_ACTIVITY=time.monotonic()
+
+def stop_idle_codespace():
+    """Optional real Codespaces shutdown, using a narrowly scoped server secret.
+    Never uses the default repository token. Never attempts to stop a non-Codespace.
+    Native GitHub idle is the fallback when this token is not configured.
+    """
+    global STOP_REQUESTED,NEXT_SHUTDOWN_ATTEMPT
+    name=codespace_name()
+    token=os.getenv('CODESPACE_SHUTDOWN_TOKEN','').strip()
+    if not name or not token:return False
+    with LOCK:
+        now=time.monotonic()
+        if STOP_REQUESTED or now<NEXT_SHUTDOWN_ATTEMPT or now-LAST_ACTIVITY<idle_minutes()*60:return False
+        if any(j['status'] in ('queued','running') or j.get('readers',0) for j in JOBS.values()):return False
+        req=URLRequest('https://api.github.com/user/codespaces/'+name+'/stop',method='POST',
+                       headers={'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json',
+                                'X-GitHub-Api-Version':'2026-03-10','Content-Type':'application/json'},data=b'{}')
+        try:
+            with urlopen(req,timeout=8) as response:
+                if response.status not in (200,202,204):raise RuntimeError('Unexpected status')
+            STOP_REQUESTED=True
+            LOG.info('Codespace stop requested after application inactivity.')
+            return True
+        except (HTTPError,URLError,TimeoutError,RuntimeError) as exc:
+            NEXT_SHUTDOWN_ATTEMPT=time.monotonic()+300
+            LOG.warning('Automatic Codespaces shutdown was not authorized or was unavailable; native timeout remains the fallback.')
+            return False
 
 def cleaner():
-    while not STOP_CLEANER.wait(60):
+    while not STOP_CLEANER.wait(15):
         with LOCK:prune()
+        stop_idle_codespace()
 
 @asynccontextmanager
 async def lifespan(app):
@@ -168,6 +221,7 @@ def disk_available(required=0):
 def start_job(kind,total,func,*args):
     with LOCK:
         prune()
+        if STOP_REQUESTED:raise HTTPException(503,'Servidor em processo de desligamento.')
         active=sum(j['status'] in ('queued','running') for j in JOBS.values())
         if active>=MAX_ACTIVE:raise HTTPException(429,'Fila cheia. Aguarde as tarefas atuais.')
         if not disk_available():raise HTTPException(503,'Pouco espaço livre no servidor. Aguarde a limpeza automática.')
@@ -308,6 +362,7 @@ async def auth(request:Request,call_next):
             return JSONResponse({'detail':'Acesso restrito.'},401,headers={'WWW-Authenticate':'Basic realm="Lista MP3"'})
     if request.method not in ('GET','HEAD','OPTIONS') and request.headers.get('sec-fetch-site')=='cross-site':
         return JSONResponse({'detail':'Origem não autorizada.'},403)
+    touch_activity()
     response=await call_next(request)
     response.headers['Cache-Control']='no-store'
     response.headers['X-Content-Type-Options']='nosniff'
@@ -326,7 +381,9 @@ def health():
 def index():return FileResponse(ROOT/'static'/'index.html')
 
 @app.get('/api/config')
-def config():return {'ttl_minutes':TTL//60,'unlimited_tracks':True,'max_active':MAX_ACTIVE}
+def config():return {'ttl_minutes':TTL//60,'unlimited_tracks':True,'max_active':MAX_ACTIVE,
+                     'codespace_url':codespace_url(),'auto_stop':bool(codespace_name() and os.getenv('CODESPACE_SHUTDOWN_TOKEN','')),
+                     'idle_minutes':idle_minutes()}
 
 @app.post('/api/scans',status_code=202)
 def scan(body:ScanInput):
@@ -364,4 +421,5 @@ def get_file(key:str,file_id:str):
         with LOCK:
             j['readers']-=1
             j['updated']=time.time()
+        touch_activity()
     return FileResponse(f['path'],media_type='application/zip' if file_id=='zip' else 'audio/mpeg',filename=f['name'],background=BackgroundTask(release))

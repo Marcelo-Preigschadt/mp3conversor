@@ -16,6 +16,7 @@ header{border-bottom:1px solid var(--line);padding:20px 0}header .wrap{display:f
 <body>
 <header><div class="wrap"><div class="brand"><span class="logo" aria-hidden="true">♫</span><span>MP3<strong>Conversor</strong></span></div><span id="serverStatus" class="small"><span class="status-dot"></span>Conectando…</span></div></header>
 <main class="wrap">
+<div id="codespaceActions" class="panel line spread" hidden><div><h2>Servidor Codespaces</h2><span id="idleHint" class="small"></span></div><a class="download-link" id="linkLauncher" target="_blank" rel="noopener noreferrer">Vincular à página de entrada ↗</a></div>
 <div class="hero"><h1>Suas músicas em MP3.</h1><p>Carregue uma playlist, selecione as faixas e baixe os arquivos com os nomes organizados.</p></div>
 <section class="panel stack" aria-labelledby="loadTitle">
 <div class="line spread"><h2 id="loadTitle">Carregar playlist</h2><span class="small">YouTube e YouTube Music</span></div>
@@ -134,7 +135,7 @@ async function cancel(id,button,error){if(!id)return;el(button).disabled=true;tr
 on('scanBtn','click',scan);on('downloadBtn','click',download);on('cancelScan','click',()=>cancel(runningScan,'cancelScan','scanError'));on('cancelDownload','click',()=>cancel(runningDownload,'cancelDownload','downloadError'));
 on('filter','input',()=>{page=0;renderRows()});on('all','click',()=>{filtered.forEach(t=>selected.add(t.key));renderRows()});on('none','click',()=>{selected.clear();renderRows()});
 on('pageAll','change',()=>{filtered.slice(page*PAGE,(page+1)*PAGE).forEach(t=>el('pageAll').checked?selected.add(t.key):selected.delete(t.key));renderRows()});on('prev','click',()=>{page--;renderRows()});on('next','click',()=>{page++;renderRows()});
-(async()=>{try{let c=await request('/api/config');let ready=await request('/healthz');status('Servidor ativo',true);el('foot').textContent='Arquivos temporários: '+Math.round(c.ttl_minutes/60)+' h após o último acesso. A qualidade do MP3 depende do áudio de origem. Use conteúdos que você possui ou tem autorização para baixar.';}catch(e){status('Verifique as dependências',false)}})();
+(async()=>{try{let c=await request('/api/config');let ready=await request('/healthz');status('Servidor ativo',true);if(c.codespace_url){el('codespaceActions').hidden=false;el('linkLauncher').href='https://marcelo-preigschadt.github.io/mp3conversor/#connect='+encodeURIComponent(c.codespace_url);el('idleHint').textContent=c.auto_stop?'Parada automática após '+c.idle_minutes+' min sem uso (sem tarefas nem transferências ativas).':'Parada por inatividade conforme a configuração do GitHub. Vincule este endereço uma única vez.';}el('foot').textContent='Arquivos temporários: '+Math.round(c.ttl_minutes/60)+' h após o último acesso. A qualidade do MP3 depende do áudio de origem. Use conteúdos que você possui ou tem autorização para baixar.';}catch(e){status('Verifique as dependências',false)}})();
 async function restore(){
  const oldScan=recall('scan'),oldDownload=recall('download');
  if(oldScan){

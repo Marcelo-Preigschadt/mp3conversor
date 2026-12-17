@@ -14,6 +14,20 @@ Aplicativo web independente da versão desktop Lista MP3 e do Render. FastAPI se
 
 O aplicativo não contorna restrições de acesso do YouTube. A extração depende da disponibilidade da origem e do IP da hospedagem; a qualidade final depende do áudio disponível. Utilize vídeos próprios, de domínio público ou com autorização de download.
 
+## Página de entrada permanente (GitHub Pages)
+
+A pasta `docs/` contém a interface estática de lançamento, que continua acessível mesmo quando o Codespace está parado. Ative GitHub Pages uma única vez em Settings → Pages → Deploy from a branch → main → /docs → Save.
+
+Endereço esperado após publicação: https://marcelo-preigschadt.github.io/mp3conversor/
+
+- **Ativar / retomar servidor:** usa o link oficial quickstart do GitHub, que permite retomar o Codespace mais recente mediante confirmação do próprio GitHub. Não cria uma VM a cada acesso.
+- **Abrir conversor:** abre a porta 8000 vinculada. Quando o conversor estiver ativo, clique em “Vincular à página de entrada” para guardar somente o endereço HTTPS deste Codespace no navegador.
+- **Configurar inatividade:** em https://github.com/settings/codespaces ajuste o Default idle timeout para 10 minutos. O ajuste vale para novos Codespaces. Feche o conversor e o editor quando terminar. A página estática não faz sondagens em segundo plano.
+- **Controle direto opcional:** crie um fine-grained personal access token em https://github.com/settings/personal-access-tokens/new. Selecione exclusivamente o repositório mp3conversor; permissões repository Codespaces (Read) e Codespaces lifecycle admin (Read and write), com expiração curta. Insira o token no painel opcional, se quiser usar os botões reais de iniciar/parar pela API. O token fica só na memória da aba e é enviado exclusivamente para api.github.com (não é armazenado em localStorage nem no repositório). O GitHub ainda pode exigir autenticação na porta privada do Codespace.
+- **Parada automática específica do aplicativo (opcional):** em Settings da sua conta GitHub → Codespaces → Secrets, crie um segredo de nome `CODESPACE_SHUTDOWN_TOKEN` limitado ao repositório mp3conversor, contendo um token com as permissões acima. Reinicie o Codespace para disponibilizar o segredo. O servidor solicita a parada da própria instância após 10 minutos sem atividade HTTP autenticada e sem tarefa nem transferência ativa. Não interrompe conversões em andamento. `CODESPACE_IDLE_MINUTES` pode ser ajustado por variável de ambiente (mínimo 5). Se o segredo não existir ou a API negar a solicitação, a inatividade nativa do GitHub segue como alternativa. O token padrão GITHUB_TOKEN não é usado para essa ação. Não compartilhe o token com ninguém.
+
+O GitHub ainda aplica seus limites de sessão, horas e armazenamento; uma sessão pode ser encerrada pelo próprio GitHub durante tarefas longas, independentemente do timer do aplicativo. O comando de parada não exclui o Codespace; retome o mesmo ambiente para reutilizá-lo. O estado das filas em memória não sobrevive à parada.
+
 ## Testar no GitHub Codespaces
 
 1. Abra o repositório no GitHub e escolha **Code → Codespaces → Create codespace on main**.

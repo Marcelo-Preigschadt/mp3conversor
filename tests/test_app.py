@@ -48,6 +48,23 @@ class MP3ConversorTests(unittest.TestCase):
         for bad in ['file:///etc/passwd','https://youtube.com.evil.example/watch?v=Lo2qQmj0_h4','https://evil@youtube.com/watch?v=Lo2qQmj0_h4']:
             with self.assertRaises(ValueError):app.normalize(bad)
 
+    def test_idle_shutdown_requires_secret_and_no_active_work(self):
+        from unittest.mock import MagicMock
+        settings={'CODESPACES':'true','CODESPACE_NAME':'test-space','CODESPACE_SHUTDOWN_TOKEN':'test-only',
+                  'CODESPACE_IDLE_MINUTES':'10'}
+        response=MagicMock();response.__enter__.return_value.status=202
+        with patch.dict(os.environ,settings),patch.object(app,'LAST_ACTIVITY',time.monotonic()-601),patch.object(app,'STOP_REQUESTED',False),patch.object(app,'NEXT_SHUTDOWN_ATTEMPT',0),patch.object(app,'JOBS',{'active':{'status':'running','readers':0}}),patch.object(app,'urlopen',return_value=response) as call:
+            self.assertFalse(app.stop_idle_codespace())
+            self.assertFalse(call.called)
+            app.JOBS['active']['status']='done'
+            app.JOBS['active']['readers']=1
+            self.assertFalse(app.stop_idle_codespace())
+            app.JOBS['active']['readers']=0
+            self.assertTrue(app.stop_idle_codespace())
+            self.assertEqual(call.call_args.args[0].full_url,'https://api.github.com/user/codespaces/test-space/stop')
+            self.assertTrue(app.STOP_REQUESTED)
+            self.assertFalse(app.stop_idle_codespace())
+
     def test_large_playlist_selection_real_ffmpeg_zip(self):
         entries = [{'id':f'{i:011d}','title':f'Artista - Faixa {i} (Official Video)','duration':1500 if i==699 else 2} for i in range(700)]
         selected_downloads=[]

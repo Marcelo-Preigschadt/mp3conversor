@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<title>MP3Conversor</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#f2f5f6;background:#0c1013;--green:#6ee7a6;--line:#303941;--muted:#aab5bd;--panel:#171d21}*{box-sizing:border-box}body{margin:0}a{color:var(--green)}button,input,select{font:inherit}button,a,input,select,summary{outline-offset:4px}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--green)}header{padding:23px 0;border-bottom:1px solid var(--line)}.wrap{width:min(860px,calc(100% - 36px));margin:0 auto}.brand{display:flex;align-items:center;gap:11px;font-size:24px;font-weight:750;letter-spacing:-.8px}.mark{background:var(--green);color:#092519;width:37px;height:37px;display:grid;place-items:center;border-radius:10px;font-size:23px}.brand strong{color:var(--green)}main{padding:clamp(40px,7vw,80px) 0}h1{font-size:clamp(32px,5vw,48px);line-height:1.08;letter-spacing:-1.8px;margin:0 0 14px}h2{font-size:20px;letter-spacing:-.4px;margin:0 0 6px}p{color:var(--muted);line-height:1.6;margin:0}.hero{margin-bottom:30px}.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:24px;margin-bottom:16px}.stack{display:grid;gap:16px}.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.spread{justify-content:space-between}.hint{font-size:13px;color:var(--muted)}.section{border-top:1px solid var(--line);padding-top:18px}button,.btn{background:#252d34;border:1px solid #39444d;border-radius:10px;padding:12px 17px;color:#f3f6f7;text-decoration:none;cursor:pointer;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:43px}button:hover,.btn:hover{background:#343f49}.primary{background:var(--green);border-color:var(--green);color:#0e291a}.primary:hover{background:#4cd48b}button:disabled,.btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}.open{overflow-wrap:anywhere;font-size:13px;color:var(--muted)}input,select{width:100%;min-width:0;border:1px solid #45525d;border-radius:9px;padding:12px;color:#f1f4f5;background:#10161a}input[type=password]{font-family:monospace}label{font-size:14px;font-weight:650}details summary{cursor:pointer;font-weight:650}details[open] summary{margin-bottom:14px}.state{font-size:13px;color:var(--muted)}.state.good{color:var(--green)}.state.err{color:#ffb5ad}.badge{font-size:12px;padding:5px 9px;border-radius:30px;background:#23332c;color:#adf1cb}.hidden,[hidden]{display:none!important}.muted{font-size:13px;color:var(--muted)}footer{font-size:12px;color:var(--muted);line-height:1.5;margin-top:22px}.danger{color:#ffb5ad}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:620px){main{padding:36px 0}.card{padding:18px}.grid2{grid-template-columns:1fr}.row .btn,.row button{flex:1}.brand{font-size:21px}}
+</style>
+</head>
+<body>
+<header><div class="wrap brand"><span class="mark" aria-hidden="true">♫</span><span>MP3<strong>Conversor</strong></span></div></header>
+<main class="wrap">
+  <div class="hero"><h1>Ative seu conversor.</h1><p>Inicie seu servidor somente quando precisar baixar músicas. A página de entrada continua disponível mesmo quando o Codespace está desligado.</p></div>
+  <section class="card stack">
+    <div class="row spread"><div><h2>Servidor Codespaces</h2><p class="hint">Reutilize o mesmo ambiente do projeto.</p></div><span class="badge" id="savedLabel">Sem vínculo</span></div>
+    <div class="grid2">
+      <a class="btn primary" href="https://codespaces.new/Marcelo-Preigschadt/mp3conversor?quickstart=1" target="_blank" rel="noopener noreferrer">Ativar / retomar servidor ↗</a>
+      <a class="btn" id="openServer" aria-disabled="true" target="_blank" rel="noopener noreferrer">Abrir conversor ↗</a>
+    </div>
+    <p class="hint" id="savedUrl">Na primeira execução, abra a porta 8000 do Codespace e clique em “Vincular à página de entrada” no conversor.</p>
+    <details><summary>Vincular manualmente</summary><div class="stack"><label for="serverUrl">URL da porta 8000</label><input id="serverUrl" placeholder="https://nome-do-codespace-8000.app.github.dev" autocomplete="off"><div class="row"><button id="saveServer">Salvar endereço</button><button id="forget" hidden>Esquecer endereço</button></div><p class="state" id="saveState" role="status"></p></div></details>
+  </section>
+  <section class="card stack">
+    <div><h2>Economizar horas gratuitas</h2><p>Configure o limite de inatividade do GitHub em 10 minutos. Ao terminar, feche o conversor e o editor, ou interrompa o Codespace manualmente.</p></div>
+    <div class="row"><a class="btn" target="_blank" rel="noopener noreferrer" href="https://github.com/settings/codespaces">Configurar inatividade ↗</a><a class="btn" target="_blank" rel="noopener noreferrer" href="https://github.com/codespaces">Gerenciar / parar servidor ↗</a></div>
+    <p class="hint">A configuração se aplica a novos Codespaces e depende da inatividade reconhecida pelo GitHub. O painel não consulta o servidor em segundo plano.</p>
+  </section>
+  <section class="card">
+    <details id="directPanel">
+      <summary>Controle direto pelo painel (opcional)</summary>
+      <div class="stack">
+        <p>Para iniciar e parar sem abrir a tela de gerenciamento, use uma autorização de escopo limitado ao repositório. O token ficará somente na memória desta página e será enviado diretamente à API oficial do GitHub. Não é necessário para o botão principal.</p>
+        <label for="token">Token fine-grained do GitHub</label>
+        <input type="password" id="token" autocomplete="off" spellcheck="false" placeholder="Token de acesso de escopo limitado">
+        <p class="hint"><a href="https://github.com/settings/personal-access-tokens/new" rel="noopener noreferrer" target="_blank">Criar token no GitHub ↗</a> — selecione somente o repositório mp3conversor; permissões Codespaces: Read, Codespaces lifecycle admin: Read and write, com expiração curta.</p>
+        <div class="row"><button id="connect" class="primary">Conectar</button><button id="logout" disabled>Desconectar autorização</button></div>
+        <p id="apiState" class="state" role="status"></p>
+        <div id="apiControls" hidden class="stack section">
+          <label for="instances">Seu Codespace do MP3Conversor</label><select id="instances"></select>
+          <div class="grid2"><button id="start" class="primary">Iniciar servidor</button><button id="stop" class="danger">Parar servidor</button></div>
+          <div class="row"><button id="refresh">Atualizar estado</button><a class="btn" target="_blank" rel="noopener noreferrer" id="directOpen" aria-disabled="true">Abrir conversor ↗</a></div>
+          <p class="hint">Parar o servidor encerra tarefas ativas. Conclua seus downloads primeiro. Desconectar a autorização não para a máquina.</p>
+        </div>
+      </div>
+    </details>
+  </section>
+  <footer>MP3Conversor · A interface não possui backend próprio no GitHub Pages. O processamento usa o Codespace da sua conta e continua sujeito à cota de horas do GitHub.</footer>
+</main>
+<script>
+'use strict';
+const REPO='marcelo-preigschadt/mp3conversor',REPO_ID=1500557469,API='https://api.github.com',KEY='mp3conversor.codespace.url';
+const el=id=>document.getElementById(id);
+let token='',instances=[],busy=false,operation=0;
+function validate(input){
+ try{const u=new URL(input.trim());if(u.protocol!=='https:'||u.username||u.password||u.port||u.pathname!=='/'||u.search||u.hash||!/^[a-z0-9-]+-8000\.app\.github\.dev$/i.test(u.hostname))return '';return u.origin+'/';}catch{return ''}
+}
+function getSaved(){try{return validate(localStorage.getItem(KEY)||'')}catch{return ''}}
+function remember(url){try{localStorage.setItem(KEY,url)}catch{};renderSaved(url)}
+function renderSaved(url=getSaved()){
+ const a=el('openServer');a.removeAttribute('href');a.setAttribute('aria-disabled',String(!url));
+ if(url)a.href=url;
+ el('savedLabel').textContent=url?'Endereço vinculado':'Sem vínculo';
+ el('savedUrl').textContent=url?'Último endereço salvo: '+url+' (não indica que o servidor está ligado).':'Na primeira execução, abra a porta 8000 do Codespace e clique em “Vincular à página de entrada” no conversor.';
+ el('serverUrl').value=url;el('forget').hidden=!url;
+}
+function show(id,text,kind=''){const n=el(id);n.textContent=text;n.className='state '+kind}
+function portUrl(name){return /^[a-z0-9-]{1,100}$/i.test(name)?validate('https://'+name+'-8000.app.github.dev/'):''}
+function phase(){const s=instances.find(x=>x.name===el('instances').value);return s||null}
+function updateButtons(){
+ const s=phase(),open=el('directOpen');
+ el('start').disabled=busy||!s||s.state!=='Shutdown';el('stop').disabled=busy||!s||s.state!=='Available';
+ el('refresh').disabled=busy;el('connect').disabled=busy;el('logout').disabled=!token;
+ open.removeAttribute('href');let url=s?.state==='Available'?portUrl(s.name):'';open.setAttribute('aria-disabled',String(!url));if(url)open.href=url;
+}
+async function api(path,method='GET'){
+ if(!token)throw new Error('Conecte a autorização primeiro.');
+ const r=await fetch(API+path,{method,credentials:'omit',cache:'no-store',headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+token,'X-GitHub-Api-Version':'2026-03-10'}});
+ if(!r.ok){if(r.status===401)throw new Error('Token inválido ou expirado.');if(r.status===403)throw new Error('Autorização insuficiente ou cota indisponível. Confira as permissões e o uso de Codespaces.');if(r.status===404)throw new Error('Codespace não encontrado ou sem permissão.');throw new Error('GitHub retornou HTTP '+r.status+'.');}
+ return r.status===204?null:r.json().catch(()=>null);
+}
+function setOptions(selected){
+ const list=el('instances');list.replaceChildren();
+ for(const s of instances){const option=document.createElement('option');option.value=s.name;option.textContent=(s.display_name||s.name)+' — '+s.state;list.append(option)}
+ if(instances.some(x=>x.name===selected))list.value=selected;
+ el('apiControls').hidden=!instances.length;updateButtons();
+}
+async function load(){
+ const data=await api('/user/codespaces?repository_id='+REPO_ID+'&per_page=100');
+ const old=el('instances').value;instances=(data?.codespaces||[]).filter(s=>s.repository?.full_name?.toLowerCase()===REPO&&portUrl(s.name));
+ setOptions(old);if(!instances.length)show('apiState','Nenhum Codespace encontrado. Use primeiro “Ativar / retomar servidor”.');else show('apiState','Autorização conectada. Selecione seu servidor.','good');
+}
+async function run(work){
+ const seq=++operation;busy=true;updateButtons();try{await work(seq)}catch(e){if(seq===operation)show('apiState',e.message,'err')}finally{if(seq===operation){busy=false;updateButtons()}}
+}
+async function change(action,seq){
+ const current=phase();if(!current)return;
+ const name=encodeURIComponent(current.name);show('apiState',action==='start'?'Solicitando a inicialização ao GitHub…':'Solicitando a parada ao GitHub…');
+ await api('/user/codespaces/'+name+'/'+action,'POST');
+ const target=action==='start'?'Available':'Shutdown';
+ for(let i=0;i<60&&seq===operation;i++){
+  const s=await api('/user/codespaces/'+name);
+  if(seq!==operation)return;
+  if(s?.state){instances=instances.map(x=>x.name===current.name?{...x,state:s.state}:x);setOptions(current.name);show('apiState','Estado: '+s.state);}
+  if(s?.state===target){if(action==='start')remember(portUrl(s.name));show('apiState',action==='start'?'Servidor ativo. Aguarde a instalação, se for a primeira execução, e abra o conversor.':'Servidor parado.','good');return}
+  await new Promise(r=>setTimeout(r,3000));
+ }
+ if(seq===operation)show('apiState','A operação ainda está em andamento. Clique em Atualizar estado para consultar novamente.');
+}
+renderSaved();
+const hash=new URLSearchParams(location.hash.slice(1)),linked=validate(hash.get('connect')||'');
+if(linked){remember(linked);history.replaceState(null,'',location.pathname+location.search);show('saveState','Endereço vinculado com sucesso.','good')}
+el('saveServer').addEventListener('click',()=>{const u=validate(el('serverUrl').value);if(!u){show('saveState','Informe a URL HTTPS da porta 8000 do Codespaces.','err');return}remember(u);show('saveState','Endereço salvo neste navegador.','good')});
+el('forget').addEventListener('click',()=>{try{localStorage.removeItem(KEY)}catch{};renderSaved('');show('saveState','Endereço removido.')});
+el('connect').addEventListener('click',()=>{const value=el('token').value.trim();if(!value){show('apiState','Informe a autorização.','err');return}token=value;el('token').value='';run(()=>load())});
+el('logout').addEventListener('click',()=>{operation++;token='';instances=[];busy=false;setOptions('');show('apiState','Autorização removida da memória. O servidor não foi alterado.');updateButtons()});
+el('instances').addEventListener('change',()=>updateButtons());
+el('refresh').addEventListener('click',()=>run(()=>load()));
+el('start').addEventListener('click',()=>{if(phase()?.state==='Shutdown')run(seq=>change('start',seq))});
+el('stop').addEventListener('click',()=>{if(phase()?.state==='Available'&&confirm('Parar este Codespace? Tarefas e downloads ativos serão interrompidos.'))run(seq=>change('stop',seq))});
+updateButtons();
+</script>
+</body>
+</html>
