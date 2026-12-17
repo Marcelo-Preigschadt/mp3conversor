@@ -32,6 +32,20 @@ A aplicação só deve ser exposta com HTTPS e uma senha forte. A porta HTTP 808
 
 ### 1. Instalação
 
+**Instalação automatizada no Ubuntu 24.04:** acesse a VPS por SSH com o usuário padrão (por exemplo, ubuntu), crie o diretório e clone o repositório:
+
+```bash
+sudo apt-get update && sudo apt-get install -y git
+sudo mkdir -p /opt/mp3conversor
+sudo chown "$USER":"$USER" /opt/mp3conversor
+git clone https://github.com/Marcelo-Preigschadt/mp3conversor.git /opt/mp3conversor
+cd /opt/mp3conversor && bash scripts/bootstrap-vps.sh
+```
+
+O script instala Docker/Compose, gera a senha se não houver .env, sobe a aplicação e verifica a saúde. Mantém a porta presa a localhost. Se usar sudo com Docker, também use sudo nos comandos Docker posteriores; o deploy automático exige configurar previamente um usuário de deploy com as permissões adequadas.
+
+**Alternativa manual:**
+
 No SSH da VPS, após instalar Docker e Git:
 
 ```bash
