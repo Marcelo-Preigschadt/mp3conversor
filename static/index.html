@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>MP3Conversor</title>
+<style>
+:root{--bg:#0d1013;--panel:#171b20;--line:#2b3139;--muted:#a7afb9;--ink:#f4f6f8;--accent:#6ee7a6;--accent2:#3bc882;--error:#ffb5ad;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
+*{box-sizing:border-box}body{margin:0}button,input,select,textarea{font:inherit}button,a,input,textarea,select{outline-offset:4px}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent)}
+header{border-bottom:1px solid var(--line);padding:20px 0}header .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px}.wrap{width:min(1120px,calc(100% - 40px));margin:0 auto}.brand{display:flex;align-items:center;gap:12px;font-size:24px;font-weight:750;letter-spacing:-1px}.brand strong{color:var(--accent)}.logo{width:36px;height:36px;display:grid;place-items:center;border-radius:10px;background:var(--accent);color:#062615;font-size:22px}h1{font-size:clamp(28px,4vw,44px);letter-spacing:-1.7px;margin:0 0 10px}h2{font-size:19px;margin:0;letter-spacing:-.3px}p{margin:0;line-height:1.5;color:var(--muted)}main{padding:38px 0 64px}.hero{margin-bottom:28px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;margin-bottom:20px}.stack{display:grid;gap:16px}.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.spread{justify-content:space-between}.small{font-size:13px;color:var(--muted)}label{font-size:14px;font-weight:600}textarea,input[type=search],select{width:100%;border:1px solid #414952;border-radius:9px;background:#0f1317;color:var(--ink);padding:12px}textarea{resize:vertical;min-height:98px;line-height:1.6}select{width:auto;min-width:125px}button,.download-link{background:#242b32;color:var(--ink);border:1px solid #3b444d;border-radius:9px;padding:10px 15px;font-weight:650;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1.25}button:hover,.download-link:hover{background:#313b44}button.primary,.download-link.primary{background:var(--accent);color:#0e251a;border-color:var(--accent)}button.primary:hover,.download-link.primary:hover{background:var(--accent2)}button:disabled{opacity:.45;cursor:not-allowed}.search{flex:1;min-width:150px}input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);cursor:pointer}.table-scroll{overflow-x:auto;border:1px solid #313943;border-radius:10px}table{border-collapse:collapse;width:100%;min-width:540px;text-align:left}th{font-size:12px;color:var(--muted);font-weight:600;background:#111519}td,th{padding:12px 14px;border-bottom:1px solid #252d35}tr:last-child td{border:0}td:first-child,th:first-child{width:48px;text-align:center}td:last-child,th:last-child{text-align:right}tbody tr:hover{background:#202731}.track-title{font-weight:650;font-size:14px}.track-artist{font-size:13px;color:var(--muted);margin-top:3px}.duration{font-size:13px;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}.empty{padding:28px;text-align:center;color:var(--muted)}.bar{height:9px;background:#303840;border-radius:999px;overflow:hidden}.bar>div{height:100%;background:var(--accent);width:0%;transition:width .2s ease}.bar.busy>div{width:28%;animation:slide 1.3s ease-in-out infinite alternate}@keyframes slide{from{transform:translateX(0)}to{transform:translateX(257%)}}.error{color:var(--error);white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}.info{background:#12261d;color:#baf5d3;padding:11px 14px;border-radius:9px;font-size:13px}.file{padding:12px 0;border-bottom:1px solid var(--line);display:flex;gap:12px;justify-content:space-between;align-items:center}.file:last-child{border:0}.file .track-title{overflow-wrap:anywhere}.footer{color:var(--muted);font-size:12px;line-height:1.5;margin-top:24px}.hidden,[hidden]{display:none!important}.page-counter{color:var(--muted);font-size:13px}.status-dot{width:7px;height:7px;border-radius:50%;background:var(--muted);display:inline-block;margin-right:6px}.status-dot.ok{background:var(--accent)}.row-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+@media(max-width:640px){.wrap{width:calc(100% - 24px)}header{padding:14px 0}.brand{font-size:21px}main{padding-top:24px}.panel{padding:16px;border-radius:12px}.wide-mobile{width:100%}td,th{padding:10px}.hero{margin-bottom:20px}.file .download-link{padding:9px 10px;font-size:13px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><span class="logo" aria-hidden="true">♫</span><span>MP3<strong>Conversor</strong></span></div><span id="serverStatus" class="small"><span class="status-dot"></span>Conectando…</span></div></header>
+<main class="wrap">
+<div class="hero"><h1>Suas músicas em MP3.</h1><p>Carregue uma playlist, selecione as faixas e baixe os arquivos com os nomes organizados.</p></div>
+<section class="panel stack" aria-labelledby="loadTitle">
+<div class="line spread"><h2 id="loadTitle">Carregar playlist</h2><span class="small">YouTube e YouTube Music</span></div>
+<label for="urls">Link da playlist ou do vídeo</label>
+<textarea id="urls" placeholder="https://www.youtube.com/playlist?list=…" spellcheck="false"></textarea>
+<div class="line spread"><span class="small">Você pode colar vários links, um por linha.</span><button class="primary wide-mobile" id="scanBtn">Carregar faixas</button></div>
+<div id="scanStatus" hidden role="status" class="stack"><div class="line spread"><span id="scanMsg"></span><button id="cancelScan">Cancelar</button></div><div class="bar busy" id="scanBar"><div></div></div></div>
+<div id="scanError" hidden class="error" role="alert"></div>
+</section>
+<section class="panel stack" aria-labelledby="tracksTitle" id="trackPanel">
+<div class="line spread"><h2 id="tracksTitle">Faixas da lista <span id="count" class="small"></span></h2><span id="selection" class="small">0 selecionadas</span></div>
+<div class="line"><input class="search" type="search" id="filter" placeholder="Buscar música ou artista" aria-label="Filtrar faixas" disabled><button id="all" disabled>Selecionar todas</button><button id="none" disabled>Desmarcar</button></div>
+<div class="empty" id="empty">Carregue um link para visualizar as músicas.</div>
+<div class="table-scroll" id="tableWrap" hidden><table><thead><tr><th><input type="checkbox" id="pageAll" aria-label="Selecionar página"></th><th>Música / artista</th><th>Playlist</th><th>Duração</th></tr></thead><tbody id="tracksBody"></tbody></table></div>
+<div class="line spread" id="pager" hidden><span id="pageInfo" class="page-counter"></span><div class="row-actions"><button id="prev">Anterior</button><button id="next">Próxima</button></div></div>
+<div class="line spread"><div class="line"><label for="bitrate">Qualidade MP3</label><select id="bitrate"><option value="128">128 kbps</option><option value="192" selected>192 kbps</option><option value="256">256 kbps</option><option value="320">320 kbps</option></select></div><button class="primary wide-mobile" id="downloadBtn" disabled>Baixar selecionadas</button></div>
+</section>
+<section class="panel stack" id="resultPanel" hidden aria-labelledby="resultTitle">
+<div class="line spread"><h2 id="resultTitle">Downloads</h2><span class="small" id="progressCount"></span></div>
+<div class="line spread"><span id="downloadMsg" role="status"></span><button id="cancelDownload">Cancelar</button></div>
+<div class="bar" id="progress"><div></div></div>
+<div class="line spread"><span class="small" id="filesCount">0 arquivos disponíveis</span><a class="download-link primary" id="zip" hidden>Baixar ZIP</a></div>
+<div id="fileList"></div>
+<div class="error" role="alert" id="downloadError" hidden></div>
+</section>
+<p class="footer" id="foot">Os arquivos ficam temporariamente no servidor. Use conteúdos que você possui ou tem autorização para baixar.</p>
+</main>
+<script>
+"use strict";
+const el=id=>document.getElementById(id), PAGE=100;
+let tracks=[],filtered=[],selected=new Set(),scanId=null,scanActive=false,downloadActive=false,page=0,runningScan=null,runningDownload=null,shownFiles=new Set();
+const finalStates=new Set(['done','partial','failed','cancelled']);
+const on=(id,evt,fn)=>el(id).addEventListener(evt,fn);
+function message(id,text){const n=el(id);n.textContent=text||'';n.hidden=!text;}
+function status(text,ok){el('serverStatus').replaceChildren();const dot=document.createElement('span');dot.className='status-dot'+(ok?' ok':'');el('serverStatus').append(dot,document.createTextNode(text));}
+async function request(path,opts={}){
+ const r=await fetch(path,{cache:'no-store',...opts,headers:{...(opts.body?{'Content-Type':'application/json'}:{}),...(opts.headers||{})}});
+ let data;try{data=await r.json()}catch{data={detail:'Resposta inesperada do servidor.'}}
+ if(!r.ok)throw new Error(typeof data.detail==='string'?data.detail:'Não foi possível concluir a solicitação.');
+ return data;
+}
+function controls(){
+ el('scanBtn').disabled=scanActive||downloadActive;
+ el('filter').disabled=!tracks.length;
+ el('all').disabled=!tracks.length||downloadActive;
+ el('none').disabled=!selected.size||downloadActive;
+ el('downloadBtn').disabled=downloadActive||scanActive||!scanId||!selected.size;
+ el('downloadBtn').textContent=selected.size?'Baixar '+selected.size+' selecionada'+(selected.size===1?'':'s'):'Baixar selecionadas';
+ el('selection').textContent=selected.size+' selecionada'+(selected.size===1?'':'s');
+ el('count').textContent=tracks.length?'('+tracks.length+')':'';
+}
+function duration(v){if(typeof v!=='number')return '—';let s=Math.round(v),h=Math.floor(s/3600),m=Math.floor((s%3600)/60);return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s%60).padStart(2,'0');}
+function size(v){return (v/1024/1024).toFixed(1)+' MB'}
+function textCell(row,text,cls){let td=document.createElement('td');td.textContent=text;if(cls)td.className=cls;row.append(td);return td}
+function renderRows(){
+ let query=el('filter').value.trim().toLocaleLowerCase('pt-BR');filtered=tracks.filter(t=>(t.title+' '+t.artist+' '+t.playlist).toLocaleLowerCase('pt-BR').includes(query));
+ const max=Math.max(0,Math.ceil(filtered.length/PAGE)-1);page=Math.min(page,max);let part=filtered.slice(page*PAGE,(page+1)*PAGE),body=el('tracksBody');body.replaceChildren();
+ for(let t of part){
+  let row=document.createElement('tr'),cell=document.createElement('td'),check=document.createElement('input');check.type='checkbox';check.checked=selected.has(t.key);check.disabled=downloadActive;check.setAttribute('aria-label','Selecionar '+t.title);check.addEventListener('change',()=>{if(check.checked)selected.add(t.key);else selected.delete(t.key);controls();updatePageCheck(part)});cell.append(check);row.append(cell);
+  let label=document.createElement('td'),title=document.createElement('div'),artist=document.createElement('div');title.className='track-title';title.textContent=t.title;artist.className='track-artist';artist.textContent=t.artist||'Artista não identificado';label.append(title,artist);row.append(label);textCell(row,t.playlist,'small');textCell(row,duration(t.duration),'duration');body.append(row);
+ }
+ el('tableWrap').hidden=!part.length;el('empty').hidden=!!part.length;el('empty').textContent=tracks.length?'Nenhuma faixa corresponde à busca.':'Carregue um link para visualizar as músicas.';
+ el('pager').hidden=filtered.length<=PAGE;el('pageInfo').textContent=(page*PAGE+1)+'–'+Math.min((page+1)*PAGE,filtered.length)+' de '+filtered.length;el('prev').disabled=page===0;el('next').disabled=page===max;
+ updatePageCheck(part);controls();
+}
+function updatePageCheck(part){let count=part.filter(t=>selected.has(t.key)).length;el('pageAll').checked=!!part.length&&count===part.length;el('pageAll').indeterminate=count>0&&count<part.length;el('pageAll').disabled=downloadActive||!part.length;}
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function remember(kind,id){try{if(id)sessionStorage.setItem('mp3-'+kind,id);else sessionStorage.removeItem('mp3-'+kind)}catch{}}
+function recall(kind){try{return sessionStorage.getItem('mp3-'+kind)}catch{return null}}
+async function poll(id,cb){
+ let failures=0;
+ for(;;){
+  try{let j=await request('/api/jobs/'+id);failures=0;cb(j);if(finalStates.has(j.status))return j;}
+  catch(e){if(++failures>=5||/expirada|inexistente/i.test(e.message))throw e;}
+  await sleep(900);
+ }
+}
+async function scan(){
+ let links=el('urls').value.split(/\s+/).filter(Boolean);
+ if(!links.length){message('scanError','Cole um link do YouTube.');return}
+ scanActive=true;scanId=null;remember('scan',null);tracks=[];selected.clear();page=0;el('filter').value='';renderRows();
+ el('scanStatus').hidden=false;el('cancelScan').disabled=false;el('scanMsg').textContent='Consultando…';message('scanError','');
+ try{
+  let {job_id}=await request('/api/scans',{method:'POST',body:JSON.stringify({urls:links,limit:0})});runningScan=job_id;remember('scan',job_id);
+  let job=await poll(job_id,j=>{el('scanMsg').textContent=j.message;});
+  tracks=job.tracks||[];if(tracks.length&&['done','partial'].includes(job.status))scanId=job_id;
+  if(job.errors?.length)message('scanError',job.errors.join('\n'));
+  if(job.status==='cancelled')message('scanError','Consulta cancelada.');
+ }catch(e){message('scanError',e.message)}
+ finally{scanActive=false;runningScan=null;el('scanStatus').hidden=true;renderRows();}
+}
+function renderDownload(j){
+ el('downloadMsg').textContent=j.message;el('progressCount').textContent=j.processed+' / '+j.total;
+ el('progress').classList.toggle('busy',j.status==='queued'||(j.processed===j.total&&!finalStates.has(j.status)));
+ el('progress').firstElementChild.style.width=(j.total?Math.round(j.processed/j.total*100):0)+'%';
+ el('filesCount').textContent=j.results.length+' arquivo(s) disponível(is)';
+ for(let f of j.results){if(shownFiles.has(f.file_id))continue;shownFiles.add(f.file_id);
+  const box=document.createElement('div');box.className='file';const meta=document.createElement('div');const label=document.createElement('div');label.className='track-title';label.textContent=f.name;const small=document.createElement('div');small.className='small';small.textContent=size(f.size);meta.append(label,small);
+  const a=document.createElement('a');a.className='download-link';a.textContent='Baixar MP3';a.href='/api/jobs/'+j.id+'/files/'+f.file_id;box.append(meta,a);el('fileList').append(box);
+ }
+ if(j.zip_ready){el('zip').href='/api/jobs/'+j.id+'/files/zip';el('zip').hidden=false;}
+ if(j.errors.length)message('downloadError',j.errors.join('\n'));
+ if(finalStates.has(j.status))el('cancelDownload').hidden=true;
+}
+async function download(){
+ if(!scanId||!selected.size)return;
+ downloadActive=true;el('resultPanel').hidden=false;el('fileList').replaceChildren();shownFiles.clear();el('zip').hidden=true;el('cancelDownload').hidden=false;el('cancelDownload').disabled=false;
+ el('downloadMsg').textContent='Iniciando…';el('progressCount').textContent='';el('filesCount').textContent='0 arquivos disponíveis';el('progress').firstElementChild.style.width='0%';message('downloadError','');renderRows();
+ try{
+  let {job_id}=await request('/api/downloads',{method:'POST',body:JSON.stringify({scan_id:scanId,tracks:Array.from(selected),bitrate:Number(el('bitrate').value)})});runningDownload=job_id;remember('download',job_id);
+  await poll(job_id,renderDownload);
+ }catch(e){message('downloadError',e.message);el('downloadMsg').textContent='Não foi possível acompanhar a tarefa.';}
+ finally{downloadActive=false;runningDownload=null;el('cancelDownload').hidden=true;renderRows();}
+}
+async function cancel(id,button,error){if(!id)return;el(button).disabled=true;try{await request('/api/jobs/'+id+'/cancel',{method:'POST'})}catch(e){message(error,e.message);el(button).disabled=false}}
+on('scanBtn','click',scan);on('downloadBtn','click',download);on('cancelScan','click',()=>cancel(runningScan,'cancelScan','scanError'));on('cancelDownload','click',()=>cancel(runningDownload,'cancelDownload','downloadError'));
+on('filter','input',()=>{page=0;renderRows()});on('all','click',()=>{filtered.forEach(t=>selected.add(t.key));renderRows()});on('none','click',()=>{selected.clear();renderRows()});
+on('pageAll','change',()=>{filtered.slice(page*PAGE,(page+1)*PAGE).forEach(t=>el('pageAll').checked?selected.add(t.key):selected.delete(t.key));renderRows()});on('prev','click',()=>{page--;renderRows()});on('next','click',()=>{page++;renderRows()});
+(async()=>{try{let c=await request('/api/config');let ready=await request('/healthz');status('Servidor ativo',true);el('foot').textContent='Arquivos temporários: '+Math.round(c.ttl_minutes/60)+' h após o último acesso. A qualidade do MP3 depende do áudio de origem. Use conteúdos que você possui ou tem autorização para baixar.';}catch(e){status('Verifique as dependências',false)}})();
+async function restore(){
+ const oldScan=recall('scan'),oldDownload=recall('download');
+ if(oldScan){
+  scanActive=true;runningScan=oldScan;el('scanStatus').hidden=false;el('scanMsg').textContent='Recuperando a lista…';controls();
+  try{
+   const j=await poll(oldScan,x=>{el('scanMsg').textContent=x.message;});
+   tracks=j.tracks||[];
+   if(tracks.length&&['done','partial'].includes(j.status))scanId=oldScan;
+   if(j.errors?.length)message('scanError',j.errors.join('\n'));
+  }catch(e){remember('scan',null);message('scanError',e.message)}
+  finally{scanActive=false;runningScan=null;el('scanStatus').hidden=true;renderRows();}
+ }
+ if(oldDownload){
+  downloadActive=true;runningDownload=oldDownload;el('resultPanel').hidden=false;el('downloadMsg').textContent='Recuperando downloads…';renderRows();
+  try{await poll(oldDownload,renderDownload)}catch(e){remember('download',null);message('downloadError',e.message);}
+  finally{downloadActive=false;runningDownload=null;el('cancelDownload').hidden=true;renderRows();}
+ }
+}
+controls();restore();
+</script>
+</body>
+</html>

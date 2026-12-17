@@ -1,0 +1,37 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      APP_PASSWORD: "${APP_PASSWORD:?Defina APP_PASSWORD no arquivo .env}"
+      JOB_TTL_SECONDS: "${JOB_TTL_SECONDS:-86400}"
+      DISK_RESERVE_MB: "${DISK_RESERVE_MB:-512}"
+      MAX_ACTIVE: "${MAX_ACTIVE:-4}"
+      PROCESS_TIMEOUT_SECONDS: "${PROCESS_TIMEOUT_SECONDS:-0}"
+    ports:
+      - "127.0.0.1:8080:10000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:10000/healthz', timeout=5)"]
+      interval: 30s
+      timeout: 8s
+      retries: 3
+    stop_grace_period: 30s
+  caddy:
+    image: caddy:2
+    profiles: ["https"]
+    environment:
+      DOMAIN: "${DOMAIN:-localhost}"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+volumes:
+  caddy_data:
+  caddy_config:

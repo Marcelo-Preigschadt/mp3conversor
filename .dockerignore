@@ -1,0 +1,12 @@
+.git
+.env
+__pycache__
+*.pyc
+.pytest_cache
+.venv
+*.mp3
+*.zip
+.runtime
+tests
+.github
+.devcontainer

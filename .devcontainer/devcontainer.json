@@ -1,0 +1,13 @@
+{
+  "name": "MP3Conversor Web",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.12-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": {"version": "22"}
+  },
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y ffmpeg && python -m pip install -r requirements.txt",
+  "postStartCommand": "bash scripts/codespaces.sh",
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": {"label": "MP3Conversor", "onAutoForward": "openBrowser"}
+  }
+}
