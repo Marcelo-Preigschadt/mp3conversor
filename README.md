@@ -20,18 +20,17 @@ A pasta `docs/` contém a interface estática de lançamento, que continua acess
 
 Endereço esperado após publicação: https://marcelo-preigschadt.github.io/mp3conversor/
 
-- **Ativar / retomar servidor:** usa o link oficial quickstart do GitHub, que permite retomar o Codespace mais recente mediante confirmação do próprio GitHub. Não cria uma VM a cada acesso.
-- **Abrir conversor:** abre a porta 8000 vinculada. Quando o conversor estiver ativo, clique em “Vincular à página de entrada” para guardar somente o endereço HTTPS deste Codespace no navegador.
-- **Configurar inatividade:** em https://github.com/settings/codespaces ajuste o Default idle timeout para 10 minutos. O ajuste vale para novos Codespaces. Feche o conversor e o editor quando terminar. A página estática não faz sondagens em segundo plano.
-- **Controle direto opcional:** crie um fine-grained personal access token em https://github.com/settings/personal-access-tokens/new. Selecione exclusivamente o repositório mp3conversor; permissões repository Codespaces (Read) e Codespaces lifecycle admin (Read and write), com expiração curta. Insira o token no painel opcional, se quiser usar os botões reais de iniciar/parar pela API. O token fica só na memória da aba e é enviado exclusivamente para api.github.com (não é armazenado em localStorage nem no repositório). O GitHub ainda pode exigir autenticação na porta privada do Codespace.
-- **Parada automática específica do aplicativo (opcional):** em Settings da sua conta GitHub → Codespaces → Secrets, crie um segredo de nome `CODESPACE_SHUTDOWN_TOKEN` limitado ao repositório mp3conversor, contendo um token com as permissões acima. Reinicie o Codespace para disponibilizar o segredo. O servidor solicita a parada da própria instância após 10 minutos sem atividade HTTP autenticada e sem tarefa nem transferência ativa. Não interrompe conversões em andamento. `CODESPACE_IDLE_MINUTES` pode ser ajustado por variável de ambiente (mínimo 5). Se o segredo não existir ou a API negar a solicitação, a inatividade nativa do GitHub segue como alternativa. O token padrão GITHUB_TOKEN não é usado para essa ação. Não compartilhe o token com ninguém.
+- **Autorize uma única vez:** crie um fine-grained personal access token em https://github.com/settings/personal-access-tokens/new, limitado ao repositório mp3conversor, com as permissões repository Codespaces (Read) e Codespaces lifecycle admin (Read and write). Informe o token no painel. Opcionalmente escolha “Lembrar neste navegador pessoal” para manter a autorização no armazenamento local até expirar; páginas na mesma origem podem ler esse armazenamento. Sem essa opção, é mantido somente durante a sessão da aba. O token nunca vai ao repositório.
+- **Ligar conversor:** o painel identifica o Codespace existente, chama diretamente a API oficial do GitHub, acompanha a inicialização e abre a porta privada 8000, sem abrir o editor ou criar outro ambiente.
+- **Desligar agora:** solicita a parada pela mesma API. Conclua as conversões antes de parar.
+- **Parada automática específica do aplicativo:** em Settings da conta GitHub → Codespaces → Secrets, crie um segredo de nome `CODESPACE_SHUTDOWN_TOKEN` limitado ao repositório mp3conversor, contendo um token com as permissões acima. Reinicie o Codespace para disponibilizar o segredo. O servidor solicita a parada da própria instância após 10 minutos sem atividade HTTP autenticada e sem tarefa nem transferência ativa. Não interrompe conversões em andamento. `CODESPACE_IDLE_MINUTES` pode ser ajustado por variável de ambiente (mínimo 5). Sem esse segredo, vale o temporizador de inatividade do próprio GitHub. O token padrão GITHUB_TOKEN não é usado para essa ação.
 
 O GitHub ainda aplica seus limites de sessão, horas e armazenamento; uma sessão pode ser encerrada pelo próprio GitHub durante tarefas longas, independentemente do timer do aplicativo. O comando de parada não exclui o Codespace; retome o mesmo ambiente para reutilizá-lo. O estado das filas em memória não sobrevive à parada.
 
 ## Testar no GitHub Codespaces
 
 1. Abra o repositório no GitHub e escolha **Code → Codespaces → Create codespace on main**.
-2. O devcontainer instala Python, Node.js, FFmpeg e dependências e inicia a aplicação automaticamente.
+2. O devcontainer instala Python, Node.js, FFmpeg e dependências e inicia a aplicação automaticamente, validando /healthz.
 3. Na aba **PORTS**, abra a porta **8000** (mantenha-a privada).
 4. No terminal, execute `cat .runtime/password` para ver a senha gerada localmente. O usuário é `lista`.
 5. Se o serviço não iniciar, execute `bash scripts/codespaces.sh`; consulte `cat .runtime/server.log`.
